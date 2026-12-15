@@ -1,1 +1,69 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AMD ROCm 学习地图</title><body style="font-family:sans-serif;max-width:800px;margin:40px auto;line-height:1.8"><h1>AMD ROCm 学习地图</h1><p>基于 AMD AI Academy ROCm 认证五门课的真实学习顺序：</p><ol><li>ROCm Orientation：建立 ROCm 软件栈全景。</li><li>GPU Architecture：理解 CU、显存与并行执行。</li><li>HIP Programming：用 HIP 写 kernel，掌握 grid/block/thread。</li><li>ROCm Libraries：用 rocBLAS、MIOpen 等库替代手写算子。</li><li>Performance Tuning：用 profiler 找瓶颈，做占用率与访存优化。</li></ol><p>实践入口：AMD AI 开发者计划、Radeon Cloud Notebook、Token Factory API、魔搭 AMD Model API。每学完一门课做一个小实验，记录耗时与显存。</p></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMD ROCm 学习地图</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.8;color:#1f2328}
+h1{color:#b3122f}h2{margin-top:36px;border-bottom:1px solid #ddd;padding-bottom:6px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 10px;text-align:left}th{background:#faf0f2}
+code{background:#f3f4f6;padding:1px 5px;border-radius:4px}pre{background:#111;color:#eee;padding:16px;border-radius:8px;overflow:auto}
+pre code{background:none;color:inherit}.note{background:#fff8e6;border:1px solid #f0d48a;padding:12px 16px;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>AMD ROCm 学习地图</h1>
+<p>这是我边学 AMD AI Academy、边把东西真正做出来的产出页，和 GitHub 仓库 <a href="https://github.com/wuzi5389-create/amd-rocm-learning-map">wuzi5389-create/amd-rocm-learning-map</a> 同步。没测过的就不写成测过，尤其不把云端接口的延迟冒充本地 AMD GPU 的成绩。</p>
+
+<h2>ROCm 学习地图（5 门课）</h2>
+<table>
+<tr><th>顺序</th><th>课程</th><th>我要搞懂什么</th></tr>
+<tr><td>1</td><td>ROCm Orientation</td><td>ROCm 是什么、软件栈分哪几层、文档怎么找</td></tr>
+<tr><td>2</td><td>GPU Architecture</td><td>AMD GPU 计算单元与内存层次，快慢的硬件原因</td></tr>
+<tr><td>3</td><td>HIP Programming</td><td>HIP 编程模型、核函数与内存管理</td></tr>
+<tr><td>4</td><td>ROCm Libraries</td><td>常用 ROCm 库各管什么，何时用库不造轮子</td></tr>
+<tr><td>5</td><td>Performance Tuning</td><td>性能怎么量、瓶颈怎么定位、对比怎么才不自欺</td></tr>
+</table>
+<p>两个云端入口别混：Token Factory 是调模型接口的，Radeon Cloud 是云端算力环境。</p>
+
+<h2>Token Factory 实测</h2>
+<table>
+<tr><th>项目</th><th>记录</th></tr>
+<tr><td>平台</td><td>AMD Token Factory（云端接口）</td></tr>
+<tr><td>任务</td><td>Qwen 看图（图像理解）</td></tr>
+<tr><td>端到端耗时</td><td><strong>2.8 秒</strong>（单次记录，样本量 1，含网络往返）</td></tr>
+<tr><td>token 数 / 后端 GPU</td><td>未记录 / 平台未展示，不猜</td></tr>
+</table>
+<p class="note">2.8 秒是云端接口的端到端体验，不能拿来和本地显卡跑分比。下一轮复测：看图 / 文本 / 长生成各跑 5 次，补 token 数取中位数。</p>
+
+<h2>代码示例</h2>
+<p>完整版在仓库 <code>examples/token_factory_demo.py</code>，核心三件事：环境变量读 key、OpenAI 兼容接口发请求、打出耗时。</p>
+<pre><code>import os, time
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["TOKEN_FACTORY_API_KEY"],
+    base_url=os.environ["TOKEN_FACTORY_BASE_URL"],
+)
+start = time.perf_counter()
+resp = client.chat.completions.create(
+    model=os.environ.get("TOKEN_FACTORY_MODEL", "qwen"),
+    messages=[{"role": "user", "content": "用一句话介绍 ROCm。"}],
+)
+print(resp.choices[0].message.content)
+print(f"耗时 {time.perf_counter() - start:.2f} 秒")</code></pre>
+
+<h2>踩坑流水账</h2>
+<ol>
+<li>README 只有两行 = 没有产出，写出来才算数。</li>
+<li>课程名凭印象记串过，核对后改回认证真实 5 门课。</li>
+<li>云端接口延迟 ≠ 本地 GPU 性能，结果表固定带平台 / 口径 / 样本量。</li>
+<li>API key 只放环境变量，提交前搜一遍仓库。</li>
+<li>本地图片路径对云端接口无效，用公网 URL 或 base64。</li>
+<li>版本先查兼容矩阵，再动手安装。</li>
+</ol>
+
+<p>更多内容：<a href="https://github.com/wuzi5389-create/amd-rocm-learning-map">GitHub 仓库</a> · <a href="https://modelscope.cn/studios/hangge2026/amd-rocm-learning-map">魔搭创空间</a></p>
+</body>
+</html>
